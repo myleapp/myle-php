@@ -8,12 +8,13 @@ declare(strict_types=1);
 namespace Myle\Enum;
 
 /**
- * The values of `Product.status`.
+ * The values of `Article.tagMode`.
  *
- * In an answer the enum is open: a property typed `ProductStatus|string` holds the case when this SDK knows the value,
+ * In an answer the enum is open: a property typed `ArticleTagMode|string` holds the case when this SDK knows the value,
  * the string otherwise (a value added to the API after this SDK). A request takes the case or its string.
  */
-enum ProductStatus: string
+enum ArticleTagMode: string
 {
-    case Active = 'ACTIVE';
+    case Any = 'ANY';
+    case All = 'ALL';
 }

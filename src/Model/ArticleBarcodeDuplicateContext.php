@@ -16,7 +16,7 @@ use Myle\ResponseInfo;
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  */
-final readonly class ProductBarcodeDuplicateContext extends MyleObject
+final readonly class ArticleBarcodeDuplicateContext extends MyleObject
 {
     /**
      * @param array<string, mixed> $raw The JSON object as received.
@@ -31,7 +31,7 @@ final readonly class ProductBarcodeDuplicateContext extends MyleObject
     }
 
     /**
-     * A ProductBarcodeDuplicateContext from its JSON object; unknown members are kept, an unknown enum value stays a
+     * A ArticleBarcodeDuplicateContext from its JSON object; unknown members are kept, an unknown enum value stays a
      * string.
      *
      * @param array<string, mixed> $data

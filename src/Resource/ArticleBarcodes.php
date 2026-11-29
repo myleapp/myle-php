@@ -13,6 +13,8 @@ use Myle\Core\Json;
 use Myle\Core\Transport;
 use Myle\Enum\BarcodeFormat;
 use Myle\Exception\ApiException;
+use Myle\Exception\ArticleBarcodeDuplicateException;
+use Myle\Exception\ArticleBarcodeOutsideCompanyPrefixException;
 use Myle\Exception\AuthRightMissingException;
 use Myle\Exception\ConnectionException;
 use Myle\Exception\CoreIdempotencyKeyReusedException;
@@ -21,36 +23,34 @@ use Myle\Exception\CoreNotFoundException;
 use Myle\Exception\CorePreconditionFailedException;
 use Myle\Exception\CoreSubscriptionRequiredException;
 use Myle\Exception\CoreValidationFailedException;
-use Myle\Exception\ProductBarcodeDuplicateException;
-use Myle\Exception\ProductBarcodeOutsideCompanyPrefixException;
 use Myle\Model\Barcode;
 use Myle\MyleObject;
 use Myle\NotGiven;
 use Myle\RequestOptions;
 
 /**
- * `/organizations/{id}/products/{productId}/barcodes`.
+ * `/organizations/{id}/articles/{articleId}/barcodes`.
  *
- * Reached as `$client->organization('organization_…')->products->barcodes`.
+ * Reached as `$client->organization('organization_…')->articles->barcodes`.
  */
-final class ProductBarcodes
+final class ArticleBarcodes
 {
     /**
-     * @internal Reached from the client: `$client->organization('organization_…')->products->barcodes`.
+     * @internal Reached from the client: `$client->organization('organization_…')->articles->barcodes`.
      */
     public function __construct(private readonly Transport $transport, private readonly string $organizationId)
     {
     }
 
     /**
-     * Add a barcode to a product.
+     * Add a barcode to an article.
      *
-     * Adds a barcode to a product the caller can see. The value must be valid for its format (an EAN's check digit),
-     * and, for an organization that declared its GS1 company prefix, an EAN-13 must start with it (422). A product
-     * carries a value once (409); two products may carry the same one. A new main barcode replaces the previous one.
-     * The product's version moves. Send an Idempotency-Key to retry safely.
+     * Adds a barcode to an article the caller can see. The value must be valid for its format (an EAN's check digit),
+     * and, for an organization that declared its GS1 company prefix, an EAN-13 must start with it (422). An article
+     * carries a value once (409); two articles may carry the same one. A new main barcode replaces the previous one.
+     * The article's version moves. Send an Idempotency-Key to retry safely.
      *
-     * `POST /organizations/{id}/products/{productId}/barcodes · requires ARTICLES_BARCODES_CREATE`
+     * `POST /organizations/{id}/articles/{articleId}/barcodes · requires ARTICLES_BARCODES_CREATE`
      *
      * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
      * `idempotencyKey`).
@@ -58,15 +58,15 @@ final class ProductBarcodes
      * Returns: The new barcode, with its `etag()`.
      *
      * ```php
-     * $barcode = $client->organization('organization_…')->products->barcodes->create('product_…', value: 'value', format: 'EAN_13');
+     * $barcode = $client->organization('organization_…')->articles->barcodes->create('article_…', value: 'value', format: 'EAN_13');
      * echo $barcode->id, ' ', $barcode->etag(), "\n";
      * ```
      *
-     * @param string $productId The product's id (product_<uuid>)
+     * @param string $articleId The article's id (article_<uuid>)
      * @param string $value The barcode, as printed: an EAN-13 or an EAN-8 with its check digit, up to 80 characters for
      *     a Code 128, up to 2048 for a QR code
      * @param BarcodeFormat|string $format Its symbology: EAN_13, EAN_8, CODE_128 or QR_CODE
-     * @param bool|null|NotGiven $isPrimary Whether it becomes the product's main barcode (the previous one stops
+     * @param bool|null|NotGiven $isPrimary Whether it becomes the article's main barcode (the previous one stops
      *     being); absent: false
      * @param string|null $idempotencyKey The Idempotency-Key to send; one is generated when not given.
      * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
@@ -78,19 +78,19 @@ final class ProductBarcodes
      *     this organization.
      * @throws CoreNotFoundException 404 `core.not-found`: What the path names does not exist, or the caller cannot see
      *     it (the same answer for both).
-     * @throws ProductBarcodeDuplicateException 409 `products.barcode.duplicate`: The product already carries this
-     *     barcode (another product of the organization may carry it too).
+     * @throws ArticleBarcodeDuplicateException 409 `articles.barcode.duplicate`: The article already carries this
+     *     barcode (another article of the organization may carry it too).
      * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
      * @throws CoreIdempotencyKeyReusedException 422 `core.idempotency-key-reused`: This Idempotency-Key was already
      *     used for a request with another body.
-     * @throws ProductBarcodeOutsideCompanyPrefixException 422 `products.barcode.outside-company-prefix`: The
+     * @throws ArticleBarcodeOutsideCompanyPrefixException 422 `articles.barcode.outside-company-prefix`: The
      *     organization declared its GS1 company prefix, and this EAN-13 does not start with it: register the supplier's
-     *     barcode on the supplier's product, or use an internal code (restricted distribution, 200 to 299).
+     *     barcode on the supplier's article, or use an internal code (restricted distribution, 200 to 299).
      * @throws ApiException Any other error answer (each code has its class).
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
     public function create(
-        string $productId,
+        string $articleId,
         string $value,
         BarcodeFormat|string $format,
         bool|NotGiven|null $isPrimary = NotGiven::Value,
@@ -98,10 +98,10 @@ final class ProductBarcodes
         ?RequestOptions $options = null,
     ): Barcode {
         [$data, $info] = $this->transport->request(new Call(
-            operationId: 'createProductBarcode',
+            operationId: 'createArticleBarcode',
             method: 'POST',
-            pathTemplate: '/organizations/{id}/products/{productId}/barcodes',
-            path: Encode::path('/organizations/{id}/products/{productId}/barcodes', ['id' => $this->organizationId, 'productId' => $productId]),
+            pathTemplate: '/organizations/{id}/articles/{articleId}/barcodes',
+            path: Encode::path('/organizations/{id}/articles/{articleId}/barcodes', ['id' => $this->organizationId, 'articleId' => $articleId]),
             body: Encode::body([
                 'value' => $value,
                 'format' => Encode::value($format),
@@ -118,20 +118,20 @@ final class ProductBarcodes
     }
 
     /**
-     * Get a barcode of a product.
+     * Get a barcode of an article.
      *
-     * Returns one barcode of a product the caller can see (the product embeds them all), with the product's ETag.
+     * Returns one barcode of an article the caller can see (the article embeds them all), with the article's ETag.
      *
-     * `GET /organizations/{id}/products/{productId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_LIST`
+     * `GET /organizations/{id}/articles/{articleId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_LIST`
      *
      * Returns: The barcode, with its `etag()`.
      *
      * ```php
-     * $barcode = $client->organization('organization_…')->products->barcodes->get('product_…', 'barcode_…');
+     * $barcode = $client->organization('organization_…')->articles->barcodes->get('article_…', 'barcode_…');
      * echo $barcode->id, ' ', $barcode->etag(), "\n";
      * ```
      *
-     * @param string $productId The product's id (product_<uuid>)
+     * @param string $articleId The article's id (article_<uuid>)
      * @param string $barcodeId The barcode's id (barcode_<uuid>)
      * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
      * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
@@ -144,15 +144,15 @@ final class ProductBarcodes
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
     public function get(
-        string $productId,
+        string $articleId,
         string $barcodeId,
         ?RequestOptions $options = null,
     ): Barcode {
         [$data, $info] = $this->transport->request(new Call(
-            operationId: 'getProductBarcode',
+            operationId: 'getArticleBarcode',
             method: 'GET',
-            pathTemplate: '/organizations/{id}/products/{productId}/barcodes/{barcodeId}',
-            path: Encode::path('/organizations/{id}/products/{productId}/barcodes/{barcodeId}', ['id' => $this->organizationId, 'productId' => $productId, 'barcodeId' => $barcodeId]),
+            pathTemplate: '/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}',
+            path: Encode::path('/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}', ['id' => $this->organizationId, 'articleId' => $articleId, 'barcodeId' => $barcodeId]),
             retrySafe: true,
             options: $options,
         ));
@@ -161,19 +161,19 @@ final class ProductBarcodes
     }
 
     /**
-     * Remove a barcode from a product.
+     * Remove a barcode from an article.
      *
-     * Removes a barcode from a product the caller can see; the documents that printed it keep it. With If-Match (the
-     * product's ETag), refused (412) if the product changed since it was read.
+     * Removes a barcode from an article the caller can see; the documents that printed it keep it. With If-Match (the
+     * article's ETag), refused (412) if the article changed since it was read.
      *
-     * `DELETE /organizations/{id}/products/{productId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_DELETE`
+     * `DELETE /organizations/{id}/articles/{articleId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_DELETE`
      *
      * ```php
-     * $barcode = $client->organization('organization_…')->products->barcodes->get('product_…', 'barcode_…');
-     * $client->organization('organization_…')->products->barcodes->delete('product_…', 'barcode_…', ifMatch: $barcode);
+     * $barcode = $client->organization('organization_…')->articles->barcodes->get('article_…', 'barcode_…');
+     * $client->organization('organization_…')->articles->barcodes->delete('article_…', 'barcode_…', ifMatch: $barcode);
      * ```
      *
-     * @param string $productId The product's id (product_<uuid>)
+     * @param string $articleId The article's id (article_<uuid>)
      * @param string $barcodeId The barcode's id (barcode_<uuid>)
      * @param MyleObject|string|null $ifMatch The resource you read, or its etag: the call fails with 412 if it changed
      *     since.
@@ -192,16 +192,16 @@ final class ProductBarcodes
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
     public function delete(
-        string $productId,
+        string $articleId,
         string $barcodeId,
         MyleObject|string|null $ifMatch = null,
         ?RequestOptions $options = null,
     ): void {
         $this->transport->request(new Call(
-            operationId: 'deleteProductBarcode',
+            operationId: 'deleteArticleBarcode',
             method: 'DELETE',
-            pathTemplate: '/organizations/{id}/products/{productId}/barcodes/{barcodeId}',
-            path: Encode::path('/organizations/{id}/products/{productId}/barcodes/{barcodeId}', ['id' => $this->organizationId, 'productId' => $productId, 'barcodeId' => $barcodeId]),
+            pathTemplate: '/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}',
+            path: Encode::path('/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}', ['id' => $this->organizationId, 'articleId' => $articleId, 'barcodeId' => $barcodeId]),
             ifMatch: $ifMatch,
             retrySafe: true,
             options: $options,
@@ -209,26 +209,26 @@ final class ProductBarcodes
     }
 
     /**
-     * Change a barcode of a product.
+     * Change a barcode of an article.
      *
-     * Makes the barcode the product's main one ({"isPrimary": true}, a JSON merge patch); the previous main barcode
-     * stops being. Already the main one, nothing changes. With If-Match (the product's ETag), refused (412) if the
-     * product changed since it was read.
+     * Makes the barcode the article's main one ({"isPrimary": true}, a JSON merge patch); the previous main barcode
+     * stops being. Already the main one, nothing changes. With If-Match (the article's ETag), refused (412) if the
+     * article changed since it was read.
      *
-     * `PATCH /organizations/{id}/products/{productId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_CREATE`
+     * `PATCH /organizations/{id}/articles/{articleId}/barcodes/{barcodeId} · requires ARTICLES_BARCODES_CREATE`
      *
      * Returns: The barcode, changed, with its `etag()`.
      *
      * ```php
-     * $barcode = $client->organization('organization_…')->products->barcodes->get('product_…', 'barcode_…');
-     * $updated = $client->organization('organization_…')->products->barcodes->update('product_…', 'barcode_…', ifMatch: $barcode);
+     * $barcode = $client->organization('organization_…')->articles->barcodes->get('article_…', 'barcode_…');
+     * $updated = $client->organization('organization_…')->articles->barcodes->update('article_…', 'barcode_…', ifMatch: $barcode);
      * echo $updated->etag(), "\n";
      * ```
      *
-     * @param string $productId The product's id (product_<uuid>)
+     * @param string $articleId The article's id (article_<uuid>)
      * @param string $barcodeId The barcode's id (barcode_<uuid>)
-     * @param bool|null|NotGiven $isPrimary true: the barcode becomes the product's main one, the previous one stops
-     *     being. Only true is accepted: a product's main barcode is replaced, never removed
+     * @param bool|null|NotGiven $isPrimary true: the barcode becomes the article's main one, the previous one stops
+     *     being. Only true is accepted: an article's main barcode is replaced, never removed
      * @param MyleObject|string|null $ifMatch The resource you read, or its etag: the call fails with 412 if it changed
      *     since.
      * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
@@ -247,17 +247,17 @@ final class ProductBarcodes
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
     public function update(
-        string $productId,
+        string $articleId,
         string $barcodeId,
         bool|NotGiven|null $isPrimary = NotGiven::Value,
         MyleObject|string|null $ifMatch = null,
         ?RequestOptions $options = null,
     ): Barcode {
         [$data, $info] = $this->transport->request(new Call(
-            operationId: 'updateProductBarcode',
+            operationId: 'updateArticleBarcode',
             method: 'PATCH',
-            pathTemplate: '/organizations/{id}/products/{productId}/barcodes/{barcodeId}',
-            path: Encode::path('/organizations/{id}/products/{productId}/barcodes/{barcodeId}', ['id' => $this->organizationId, 'productId' => $productId, 'barcodeId' => $barcodeId]),
+            pathTemplate: '/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}',
+            path: Encode::path('/organizations/{id}/articles/{articleId}/barcodes/{barcodeId}', ['id' => $this->organizationId, 'articleId' => $articleId, 'barcodeId' => $barcodeId]),
             body: Encode::body([
                 'isPrimary' => $isPrimary,
             ]),

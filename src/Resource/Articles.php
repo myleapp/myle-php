@@ -12,9 +12,9 @@ use Myle\Core\Encode;
 use Myle\Core\Encoders;
 use Myle\Core\Json;
 use Myle\Core\Transport;
-use Myle\Enum\ProductSort;
-use Myle\Enum\ProductStatus;
-use Myle\Enum\ProductTagMode;
+use Myle\Enum\ArticleSort;
+use Myle\Enum\ArticleStatus;
+use Myle\Enum\ArticleTagMode;
 use Myle\Exception\ApiException;
 use Myle\Exception\AuthRightMissingException;
 use Myle\Exception\ConnectionException;
@@ -25,78 +25,78 @@ use Myle\Exception\CoreNotFoundException;
 use Myle\Exception\CorePreconditionFailedException;
 use Myle\Exception\CoreSubscriptionRequiredException;
 use Myle\Exception\CoreValidationFailedException;
+use Myle\Model\Article;
+use Myle\Model\ArticleNeighbors;
 use Myle\Model\Money;
-use Myle\Model\Product;
-use Myle\Model\ProductNeighbors;
 use Myle\MyleObject;
 use Myle\NotGiven;
 use Myle\Paginator;
 use Myle\RequestOptions;
 
 /**
- * The organization's catalog: the products and services it sells, with their prices and barcodes.
- * `/organizations/{id}/products`.
+ * The organization's catalog: the articles it sells, goods and services, with their prices and barcodes.
+ * `/organizations/{id}/articles`.
  *
- * Reached as `$client->organization('organization_…')->products`.
+ * Reached as `$client->organization('organization_…')->articles`.
  */
-final class Products
+final class Articles
 {
-    /** `/organizations/{id}/products/{productId}/barcodes`. */
-    public readonly ProductBarcodes $barcodes;
+    /** `/organizations/{id}/articles/{articleId}/barcodes`. */
+    public readonly ArticleBarcodes $barcodes;
 
     /**
-     * @internal Reached from the client: `$client->organization('organization_…')->products`.
+     * @internal Reached from the client: `$client->organization('organization_…')->articles`.
      */
     public function __construct(private readonly Transport $transport, private readonly string $organizationId)
     {
-        $this->barcodes = new ProductBarcodes($transport, $organizationId);
+        $this->barcodes = new ArticleBarcodes($transport, $organizationId);
     }
 
     /**
-     * List the products.
+     * List the articles.
      *
-     * Returns the organization's products the caller can see (its tag scope applies), filtered and sorted, one page at
+     * Returns the organization's articles the caller can see (its tag scope applies), filtered and sorted, one page at
      * a time. For a synchronization: updatedAfter with the largest updatedAt already seen.
      *
-     * `GET /organizations/{id}/products · requires ARTICLES_LIST`
+     * `GET /organizations/{id}/articles · requires ARTICLES_LIST`
      *
-     * Returns the items, page after page (A page of products); `->firstPage()` for one page.
+     * Returns the items, page after page (A page of articles); `->firstPage()` for one page.
      *
      * ```php
-     * foreach ($client->organization('organization_…')->products->list(status: 'ACTIVE') as $product) {
-     *     echo $product->id, "\n";
+     * foreach ($client->organization('organization_…')->articles->list(status: 'ACTIVE') as $article) {
+     *     echo $article->id, "\n";
      * }
      * ```
      *
      * @param string|null $q Text searched in the name and the number, accents and case ignored
-     * @param ProductStatus|string|list<ProductStatus|string>|null $status Products of one of these statuses (repeat it
+     * @param ArticleStatus|string|list<ArticleStatus|string>|null $status Articles of one of these statuses (repeat it
      *     for several): ACTIVE
-     * @param string|list<string>|null $tag Products carrying one of these tags (repeat it for several); with
+     * @param string|list<string>|null $tag Articles carrying one of these tags (repeat it for several); with
      *     tagMode=ALL, every one of them
-     * @param ProductTagMode|string|null $tagMode How the tag filter matches: ANY (the default), a product carrying one
-     *     of the tags; ALL, a product carrying every one of them
-     * @param string|list<string>|null $excludeTag Leaves out the products carrying every one of these tags (repeat it
-     *     for several): one tag leaves out the products carrying it; with several, a product carrying only some of them
-     *     stays
-     * @param string|null $barcode Products carrying this barcode, exactly
-     * @param \DateTimeInterface|string|null $updatedAfter Products changed strictly after this instant (RFC 3339): the
+     * @param ArticleTagMode|string|null $tagMode How the tag filter matches: ANY (the default), an article carrying one
+     *     of the tags; ALL, an article carrying every one of them
+     * @param string|list<string>|null $excludeTag Leaves out the articles carrying every one of these tags (repeat it
+     *     for several): one tag leaves out the articles carrying it; with several, an article carrying only some of
+     *     them stays
+     * @param string|null $barcode Articles carrying this barcode, exactly
+     * @param \DateTimeInterface|string|null $updatedAfter Articles changed strictly after this instant (RFC 3339): the
      *     delta of a synchronization
-     * @param string|null $name Products whose name contains these words, in this order, accents and case ignored
-     * @param string|null $number Products whose number contains this text, case ignored
-     * @param string|null $accountingNumber Products whose accounting account contains this text, case ignored
-     * @param string|null $createdBy Products created by this person (user_<uuid>) or this organization key's robot
+     * @param string|null $name Articles whose name contains these words, in this order, accents and case ignored
+     * @param string|null $number Articles whose number contains this text, case ignored
+     * @param string|null $accountingNumber Articles whose accounting account contains this text, case ignored
+     * @param string|null $createdBy Articles created by this person (user_<uuid>) or this organization key's robot
      *     (robot_<uuid>)
-     * @param string|null $createdByName Products whose author's name (first name and last name) contains this text,
+     * @param string|null $createdByName Articles whose author's name (first name and last name) contains this text,
      *     case ignored
-     * @param bool|null $hasBarcode true: products carrying at least one barcode; false: products carrying none
-     * @param ProductSort|string|null $sort name (the default), number, accountingNumber, createdAt or updatedAt; with a
-     *     leading - for descending (-name). Ties are broken by the product's id
+     * @param bool|null $hasBarcode true: articles carrying at least one barcode; false: articles carrying none
+     * @param ArticleSort|string|null $sort name (the default), number, accountingNumber, createdAt or updatedAt; with a
+     *     leading - for descending (-name). Ties are broken by the article's id
      * @param int|null $limit The page size, 50 by default, 200 at most
      * @param string|null $cursor The nextCursor of the previous page
-     * @param bool|null $includeTotal true: the answer gives totalCount, the number of products of the whole list with
+     * @param bool|null $includeTotal true: the answer gives totalCount, the number of articles of the whole list with
      *     these filters (one more count on the server); absent or false: it does not
      * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
-     * @return Paginator<Product>
+     * @return Paginator<Article>
      * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
      *     module this operation belongs to.
      * @throws AuthRightMissingException 403 `auth.right.missing`: The caller lacks the right this operation requires in
@@ -109,9 +109,9 @@ final class Products
      */
     public function list(
         ?string $q = null,
-        ProductStatus|string|array|null $status = null,
+        ArticleStatus|string|array|null $status = null,
         string|array|null $tag = null,
-        ProductTagMode|string|null $tagMode = null,
+        ArticleTagMode|string|null $tagMode = null,
         string|array|null $excludeTag = null,
         ?string $barcode = null,
         \DateTimeInterface|string|null $updatedAfter = null,
@@ -121,7 +121,7 @@ final class Products
         ?string $createdBy = null,
         ?string $createdByName = null,
         ?bool $hasBarcode = null,
-        ProductSort|string|null $sort = null,
+        ArticleSort|string|null $sort = null,
         ?int $limit = null,
         ?string $cursor = null,
         ?bool $includeTotal = null,
@@ -149,40 +149,40 @@ final class Products
 
         return new Paginator(
             fn (?string $cursor): array => $this->transport->request(new Call(
-                operationId: 'listProducts',
+                operationId: 'listArticles',
                 method: 'GET',
-                pathTemplate: '/organizations/{id}/products',
-                path: Encode::path('/organizations/{id}/products', ['id' => $this->organizationId]),
+                pathTemplate: '/organizations/{id}/articles',
+                path: Encode::path('/organizations/{id}/articles', ['id' => $this->organizationId]),
                 query: $cursor === null ? $query : array_replace($query, ['cursor' => $cursor]),
                 retrySafe: true,
                 options: $options,
             )),
-            static fn (mixed $item): Product => Product::fromArray(Json::asObject($item)),
+            static fn (mixed $item): Article => Article::fromArray(Json::asObject($item)),
             true,
         );
     }
 
     /**
-     * Create a product.
+     * Create an article.
      *
-     * Creates a product in the catalog. Its number must not be used by another product (409). With initialStock,
+     * Creates an article in the catalog. Its number must not be used by another article (409). With initialStock,
      * creates its stock too, in the same transaction: that requires the Stocks module (402) and STOCKS_CREATE, and
-     * STOCKLINES_CREATE for a quantity above 0 (403); the stock's reference derives from the product's. Send an
+     * STOCKLINES_CREATE for a quantity above 0 (403); the stock's reference derives from the article's. Send an
      * Idempotency-Key to retry safely.
      *
-     * `POST /organizations/{id}/products · requires ARTICLES_CREATE`
+     * `POST /organizations/{id}/articles · requires ARTICLES_CREATE`
      *
      * Safe to retry: an `Idempotency-Key` is generated for the call and reused by its retries (give your own with
      * `idempotencyKey`).
      *
-     * Returns: The new product, with its `etag()`.
+     * Returns: The new article, with its `etag()`.
      *
      * ```php
-     * $product = $client->organization('organization_…')->products->create(number: 'number', name: 'name', vatRate: '20');
-     * echo $product->name, ' ', $product->etag(), "\n";
+     * $article = $client->organization('organization_…')->articles->create(number: 'number', name: 'name', vatRate: '20');
+     * echo $article->name, ' ', $article->etag(), "\n";
      * ```
      *
-     * @param string $number Its reference in the catalog, unique among the organization's products
+     * @param string $number Its reference in the catalog, unique among the organization's articles
      * @param string $name Its name
      * @param string $vatRate Its VAT rate in percent, a decimal string from 0 to 100: "20", "5.5"
      * @param Money|array{amount: string, currency: string}|null|NotGiven $unitPrice Its unit price excluding VAT, in
@@ -231,12 +231,12 @@ final class Products
         int|NotGiven|null $volumeMilliliters = NotGiven::Value,
         ?string $idempotencyKey = null,
         ?RequestOptions $options = null,
-    ): Product {
+    ): Article {
         [$data, $info] = $this->transport->request(new Call(
-            operationId: 'createProduct',
+            operationId: 'createArticle',
             method: 'POST',
-            pathTemplate: '/organizations/{id}/products',
-            path: Encode::path('/organizations/{id}/products', ['id' => $this->organizationId]),
+            pathTemplate: '/organizations/{id}/articles',
+            path: Encode::path('/organizations/{id}/articles', ['id' => $this->organizationId]),
             body: Encode::body([
                 'number' => $number,
                 'name' => $name,
@@ -257,24 +257,24 @@ final class Products
             options: $options,
         ));
 
-        return Product::fromArray(Json::asObject($data), $info);
+        return Article::fromArray(Json::asObject($data), $info);
     }
 
     /**
-     * List the products' tags.
+     * List the articles' tags.
      *
-     * Returns the tags the organization's products carry, sorted: the values a tag filter of the product list can take.
-     * For a tag-scoped caller, only the tags of the products in its scope. All of them at once: nextCursor is never
+     * Returns the tags the organization's articles carry, sorted: the values a tag filter of the article list can take.
+     * For a tag-scoped caller, only the tags of the articles in its scope. All of them at once: nextCursor is never
      * present. Open to whoever composes a document as well (quotations, orders, delivery notes, invoices), not only to
      * who lists the catalog.
      *
-     * `GET /organizations/{id}/products/tags · requires one of ARTICLES_LIST, ORDER_CREATE, QUOTATION_CREATE,
+     * `GET /organizations/{id}/articles/tags · requires one of ARTICLES_LIST, ORDER_CREATE, QUOTATION_CREATE,
      * DELIVERYFORMS_CREATE, INVOICES_CREATE`
      *
      * Returns the items, page after page (The tags, sorted); `->firstPage()` for one page.
      *
      * ```php
-     * foreach ($client->organization('organization_…')->products->listTags() as $tag) {
+     * foreach ($client->organization('organization_…')->articles->listTags() as $tag) {
      *     echo $tag, "\n";
      * }
      * ```
@@ -296,10 +296,10 @@ final class Products
 
         return new Paginator(
             fn (?string $cursor): array => $this->transport->request(new Call(
-                operationId: 'listProductTags',
+                operationId: 'listArticleTags',
                 method: 'GET',
-                pathTemplate: '/organizations/{id}/products/tags',
-                path: Encode::path('/organizations/{id}/products/tags', ['id' => $this->organizationId]),
+                pathTemplate: '/organizations/{id}/articles/tags',
+                path: Encode::path('/organizations/{id}/articles/tags', ['id' => $this->organizationId]),
                 query: $cursor === null ? [] : ['cursor' => $cursor],
                 retrySafe: true,
                 options: $options,
@@ -310,20 +310,20 @@ final class Products
     }
 
     /**
-     * Get a product.
+     * Get an article.
      *
-     * Returns a product the caller can see; one outside its tag scope, deleted or unknown is a 404.
+     * Returns an article the caller can see; one outside its tag scope, deleted or unknown is a 404.
      *
-     * `GET /organizations/{id}/products/{productId} · requires ARTICLES_LIST`
+     * `GET /organizations/{id}/articles/{articleId} · requires ARTICLES_LIST`
      *
-     * Returns: The product, with its `etag()`.
+     * Returns: The article, with its `etag()`.
      *
      * ```php
-     * $product = $client->organization('organization_…')->products->get('product_…');
-     * echo $product->name, ' ', $product->etag(), "\n";
+     * $article = $client->organization('organization_…')->articles->get('article_…');
+     * echo $article->name, ' ', $article->etag(), "\n";
      * ```
      *
-     * @param string $productId The product's id (product_<uuid>)
+     * @param string $articleId The article's id (article_<uuid>)
      * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
      * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
      *     module this operation belongs to.
@@ -335,35 +335,35 @@ final class Products
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
     public function get(
-        string $productId,
+        string $articleId,
         ?RequestOptions $options = null,
-    ): Product {
+    ): Article {
         [$data, $info] = $this->transport->request(new Call(
-            operationId: 'getProduct',
+            operationId: 'getArticle',
             method: 'GET',
-            pathTemplate: '/organizations/{id}/products/{productId}',
-            path: Encode::path('/organizations/{id}/products/{productId}', ['id' => $this->organizationId, 'productId' => $productId]),
+            pathTemplate: '/organizations/{id}/articles/{articleId}',
+            path: Encode::path('/organizations/{id}/articles/{articleId}', ['id' => $this->organizationId, 'articleId' => $articleId]),
             retrySafe: true,
             options: $options,
         ));
 
-        return Product::fromArray(Json::asObject($data), $info);
+        return Article::fromArray(Json::asObject($data), $info);
     }
 
     /**
-     * Delete a product.
+     * Delete an article.
      *
-     * Deletes a product: it leaves the catalog, the documents that name it keep it. With If-Match, refused (412) if the
-     * product changed since it was read.
+     * Deletes an article: it leaves the catalog, the documents that name it keep it. With If-Match, refused (412) if
+     * the article changed since it was read.
      *
-     * `DELETE /organizations/{id}/products/{productId} · requires ARTICLES_DELETE`
+     * `DELETE /organizations/{id}/articles/{articleId} · requires ARTICLES_DELETE`
      *
      * ```php
-     * $product = $client->organization('organization_…')->products->get('product_…');
-     * $client->organization('organization_…')->products->delete('product_…', ifMatch: $product);
+     * $article = $client->organization('organization_…')->articles->get('article_…');
+     * $client->organization('organization_…')->articles->delete('article_…', ifMatch: $article);
      * ```
      *
-     * @param string $productId The product's id (product_<uuid>)
+     * @param string $articleId The article's id (article_<uuid>)
      * @param MyleObject|string|null $ifMatch The resource you read, or its etag: the call fails with 412 if it changed
      *     since.
      * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
@@ -381,15 +381,15 @@ final class Products
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
     public function delete(
-        string $productId,
+        string $articleId,
         MyleObject|string|null $ifMatch = null,
         ?RequestOptions $options = null,
     ): void {
         $this->transport->request(new Call(
-            operationId: 'deleteProduct',
+            operationId: 'deleteArticle',
             method: 'DELETE',
-            pathTemplate: '/organizations/{id}/products/{productId}',
-            path: Encode::path('/organizations/{id}/products/{productId}', ['id' => $this->organizationId, 'productId' => $productId]),
+            pathTemplate: '/organizations/{id}/articles/{articleId}',
+            path: Encode::path('/organizations/{id}/articles/{articleId}', ['id' => $this->organizationId, 'articleId' => $articleId]),
             ifMatch: $ifMatch,
             retrySafe: true,
             options: $options,
@@ -397,30 +397,30 @@ final class Products
     }
 
     /**
-     * Change a product.
+     * Change an article.
      *
      * Changes the members sent (a JSON merge patch); the others stay as they are. With If-Match, refused (412) if the
-     * product changed since it was read. Its number must not be used by another product (409).
+     * article changed since it was read. Its number must not be used by another article (409).
      *
-     * `PATCH /organizations/{id}/products/{productId} · requires ARTICLES_PATCH`
+     * `PATCH /organizations/{id}/articles/{articleId} · requires ARTICLES_PATCH`
      *
-     * Returns: The product, changed, with its `etag()`.
+     * Returns: The article, changed, with its `etag()`.
      *
      * ```php
-     * $product = $client->organization('organization_…')->products->get('product_…');
-     * $updated = $client->organization('organization_…')->products->update('product_…', number: 'number', ifMatch: $product);
+     * $article = $client->organization('organization_…')->articles->get('article_…');
+     * $updated = $client->organization('organization_…')->articles->update('article_…', number: 'number', ifMatch: $article);
      * echo $updated->etag(), "\n";
      * ```
      *
-     * @param string $productId The product's id (product_<uuid>)
-     * @param string|null|NotGiven $number A new reference, unique among the organization's products
+     * @param string $articleId The article's id (article_<uuid>)
+     * @param string|null|NotGiven $number A new reference, unique among the organization's articles
      * @param string|null|NotGiven $name A new name
      * @param Money|array{amount: string, currency: string}|null|NotGiven $unitPrice A new unit price excluding VAT, in
      *     EUR; null for none.
      * @param string|null|NotGiven $vatRate A new VAT rate in percent, a decimal string from 0 to 100
      * @param string|null|NotGiven $accountingNumber A new accounting account; null for the default one
-     * @param list<string>|null|NotGiven $tags The product's tags, all of them; null for none
-     * @param list<string>|null|NotGiven $origins The product's origins, all of them, in their order; null for none
+     * @param list<string>|null|NotGiven $tags The article's tags, all of them; null for none
+     * @param list<string>|null|NotGiven $origins The article's origins, all of them, in their order; null for none
      * @param array{useBy?: array{isEnabled?: bool|null, days?: int|null}|null, consumeBefore?: array{isEnabled?: bool|null, days?: int|null}|null, bestBefore?: array{isEnabled?: bool|null, days?: int|null}|null}|null|NotGiven $shelfLife The dates its goods
      *     carry, merged member by member (an absent date, or an absent member of a date, is unchanged).
      * @param int|null|NotGiven $weightGrams A new weight of one unit, in grams, an integer from 0; null when not known
@@ -445,7 +445,7 @@ final class Products
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
     public function update(
-        string $productId,
+        string $articleId,
         string|NotGiven|null $number = NotGiven::Value,
         string|NotGiven|null $name = NotGiven::Value,
         Money|array|NotGiven|null $unitPrice = NotGiven::Value,
@@ -458,12 +458,12 @@ final class Products
         int|NotGiven|null $volumeMilliliters = NotGiven::Value,
         MyleObject|string|null $ifMatch = null,
         ?RequestOptions $options = null,
-    ): Product {
+    ): Article {
         [$data, $info] = $this->transport->request(new Call(
-            operationId: 'updateProduct',
+            operationId: 'updateArticle',
             method: 'PATCH',
-            pathTemplate: '/organizations/{id}/products/{productId}',
-            path: Encode::path('/organizations/{id}/products/{productId}', ['id' => $this->organizationId, 'productId' => $productId]),
+            pathTemplate: '/organizations/{id}/articles/{articleId}',
+            path: Encode::path('/organizations/{id}/articles/{articleId}', ['id' => $this->organizationId, 'articleId' => $articleId]),
             body: Encode::body([
                 'number' => $number,
                 'name' => $name,
@@ -482,51 +482,51 @@ final class Products
             options: $options,
         ));
 
-        return Product::fromArray(Json::asObject($data), $info);
+        return Article::fromArray(Json::asObject($data), $info);
     }
 
     /**
-     * Get a product's neighbors in the list.
+     * Get an article's neighbors in the list.
      *
-     * Returns the products right before and right after this one in the product list read with the same filters and
-     * sort (the list's query parameters, without limit, cursor and includeTotal): next is the first product of the page
+     * Returns the articles right before and right after this one in the article list read with the same filters and
+     * sort (the list's query parameters, without limit, cursor and includeTotal): next is the first article of the page
      * that follows a page ending on this one, previous the one before it in that order. Each is null at an end of the
-     * list, and both are null when the filters leave the product out of it. The product must be one the caller can see
+     * list, and both are null when the filters leave the article out of it. The article must be one the caller can see
      * (404 otherwise); its tag scope applies to the neighbors too.
      *
-     * `GET /organizations/{id}/products/{productId}/neighbors · requires ARTICLES_LIST`
+     * `GET /organizations/{id}/articles/{articleId}/neighbors · requires ARTICLES_LIST`
      *
-     * Returns: The product's neighbors.
+     * Returns: The article's neighbors.
      *
      * ```php
-     * $productNeighbors = $client->organization('organization_…')->products->getNeighbors('product_…');
-     * print_r($productNeighbors);
+     * $articleNeighbors = $client->organization('organization_…')->articles->getNeighbors('article_…');
+     * print_r($articleNeighbors);
      * ```
      *
-     * @param string $productId The product's id (product_<uuid>)
+     * @param string $articleId The article's id (article_<uuid>)
      * @param string|null $q Text searched in the name and the number, accents and case ignored
-     * @param ProductStatus|string|list<ProductStatus|string>|null $status Products of one of these statuses (repeat it
+     * @param ArticleStatus|string|list<ArticleStatus|string>|null $status Articles of one of these statuses (repeat it
      *     for several): ACTIVE
-     * @param string|list<string>|null $tag Products carrying one of these tags (repeat it for several); with
+     * @param string|list<string>|null $tag Articles carrying one of these tags (repeat it for several); with
      *     tagMode=ALL, every one of them
-     * @param ProductTagMode|string|null $tagMode How the tag filter matches: ANY (the default), a product carrying one
-     *     of the tags; ALL, a product carrying every one of them
-     * @param string|list<string>|null $excludeTag Leaves out the products carrying every one of these tags (repeat it
-     *     for several): one tag leaves out the products carrying it; with several, a product carrying only some of them
-     *     stays
-     * @param string|null $barcode Products carrying this barcode, exactly
-     * @param \DateTimeInterface|string|null $updatedAfter Products changed strictly after this instant (RFC 3339): the
+     * @param ArticleTagMode|string|null $tagMode How the tag filter matches: ANY (the default), an article carrying one
+     *     of the tags; ALL, an article carrying every one of them
+     * @param string|list<string>|null $excludeTag Leaves out the articles carrying every one of these tags (repeat it
+     *     for several): one tag leaves out the articles carrying it; with several, an article carrying only some of
+     *     them stays
+     * @param string|null $barcode Articles carrying this barcode, exactly
+     * @param \DateTimeInterface|string|null $updatedAfter Articles changed strictly after this instant (RFC 3339): the
      *     delta of a synchronization
-     * @param string|null $name Products whose name contains these words, in this order, accents and case ignored
-     * @param string|null $number Products whose number contains this text, case ignored
-     * @param string|null $accountingNumber Products whose accounting account contains this text, case ignored
-     * @param string|null $createdBy Products created by this person (user_<uuid>) or this organization key's robot
+     * @param string|null $name Articles whose name contains these words, in this order, accents and case ignored
+     * @param string|null $number Articles whose number contains this text, case ignored
+     * @param string|null $accountingNumber Articles whose accounting account contains this text, case ignored
+     * @param string|null $createdBy Articles created by this person (user_<uuid>) or this organization key's robot
      *     (robot_<uuid>)
-     * @param string|null $createdByName Products whose author's name (first name and last name) contains this text,
+     * @param string|null $createdByName Articles whose author's name (first name and last name) contains this text,
      *     case ignored
-     * @param bool|null $hasBarcode true: products carrying at least one barcode; false: products carrying none
-     * @param ProductSort|string|null $sort name (the default), number, accountingNumber, createdAt or updatedAt; with a
-     *     leading - for descending (-name). Ties are broken by the product's id
+     * @param bool|null $hasBarcode true: articles carrying at least one barcode; false: articles carrying none
+     * @param ArticleSort|string|null $sort name (the default), number, accountingNumber, createdAt or updatedAt; with a
+     *     leading - for descending (-name). Ties are broken by the article's id
      * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
      * @throws CoreModuleRequiredException 402 `core.module-required`: The organization's plan or settings lack the
      *     module this operation belongs to.
@@ -539,11 +539,11 @@ final class Products
      * @throws ConnectionException No answer (network, timeout), after the retries.
      */
     public function getNeighbors(
-        string $productId,
+        string $articleId,
         ?string $q = null,
-        ProductStatus|string|array|null $status = null,
+        ArticleStatus|string|array|null $status = null,
         string|array|null $tag = null,
-        ProductTagMode|string|null $tagMode = null,
+        ArticleTagMode|string|null $tagMode = null,
         string|array|null $excludeTag = null,
         ?string $barcode = null,
         \DateTimeInterface|string|null $updatedAfter = null,
@@ -553,14 +553,14 @@ final class Products
         ?string $createdBy = null,
         ?string $createdByName = null,
         ?bool $hasBarcode = null,
-        ProductSort|string|null $sort = null,
+        ArticleSort|string|null $sort = null,
         ?RequestOptions $options = null,
-    ): ProductNeighbors {
+    ): ArticleNeighbors {
         [$data, $info] = $this->transport->request(new Call(
-            operationId: 'getProductNeighbors',
+            operationId: 'getArticleNeighbors',
             method: 'GET',
-            pathTemplate: '/organizations/{id}/products/{productId}/neighbors',
-            path: Encode::path('/organizations/{id}/products/{productId}/neighbors', ['id' => $this->organizationId, 'productId' => $productId]),
+            pathTemplate: '/organizations/{id}/articles/{articleId}/neighbors',
+            path: Encode::path('/organizations/{id}/articles/{articleId}/neighbors', ['id' => $this->organizationId, 'articleId' => $articleId]),
             query: [
                 'q' => $q,
                 'status' => $status,
@@ -581,6 +581,6 @@ final class Products
             options: $options,
         ));
 
-        return ProductNeighbors::fromArray(Json::asObject($data), $info);
+        return ArticleNeighbors::fromArray(Json::asObject($data), $info);
     }
 }

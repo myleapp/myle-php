@@ -12,25 +12,22 @@ use Myle\MyleObject;
 use Myle\ResponseInfo;
 
 /**
- * A product, in short: enough to name it and to fetch it.
+ * A delivery note's place in the list: previous, the note right before it, and next, the one right after it; each null
+ * at an end of the list, both null when the filters leave the note out of it.
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  * `etag()` and `lastResponse()` tell the version and the response it came in.
  */
-final readonly class ProductSummary extends MyleObject
+final readonly class DeliveryNoteNeighbors extends MyleObject
 {
     /**
      * @param array<string, mixed> $raw The JSON object as received.
      */
     public function __construct(
-        /** The product's id (product_<uuid>). */
-        public string $id,
-        /** Always "product". */
-        public string $object,
-        /** The product's reference in the catalog. */
-        public string $number,
-        /** The product's name. */
-        public string $name,
+        /** A delivery note, in short: enough to name it and to fetch it. */
+        public ?DeliveryNoteSummary $previous,
+        /** A delivery note, in short: enough to name it and to fetch it. */
+        public ?DeliveryNoteSummary $next,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,
     ) {
@@ -38,17 +35,15 @@ final readonly class ProductSummary extends MyleObject
     }
 
     /**
-     * A ProductSummary from its JSON object; unknown members are kept, an unknown enum value stays a string.
+     * A DeliveryNoteNeighbors from its JSON object; unknown members are kept, an unknown enum value stays a string.
      *
      * @param array<string, mixed> $data
      */
     public static function fromArray(array $data, ?ResponseInfo $lastResponse = null): self
     {
         return new self(
-            id: Json::asString($data['id'] ?? null),
-            object: Json::asString($data['object'] ?? null),
-            number: Json::asString($data['number'] ?? null),
-            name: Json::asString($data['name'] ?? null),
+            previous: Json::nullOr($data['previous'] ?? null, static fn (mixed $x): DeliveryNoteSummary => DeliveryNoteSummary::fromArray(Json::asObject($x))),
+            next: Json::nullOr($data['next'] ?? null, static fn (mixed $x): DeliveryNoteSummary => DeliveryNoteSummary::fromArray(Json::asObject($x))),
             raw: $data,
             lastResponse: $lastResponse,
         );

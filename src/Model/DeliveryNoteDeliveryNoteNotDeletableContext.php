@@ -16,15 +16,14 @@ use Myle\ResponseInfo;
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  */
-final readonly class OrderOrderForeignProductContext extends MyleObject
+final readonly class DeliveryNoteDeliveryNoteNotDeletableContext extends MyleObject
 {
     /**
-     * @param list<string> $productIds
      * @param array<string, mixed> $raw The JSON object as received.
      */
     public function __construct(
-        /** The products refused (product_<uuid>). */
-        public array $productIds,
+        /** The delivery note's status: INVOICED. */
+        public string $status,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,
     ) {
@@ -32,15 +31,15 @@ final readonly class OrderOrderForeignProductContext extends MyleObject
     }
 
     /**
-     * A OrderOrderForeignProductContext from its JSON object; unknown members are kept, an unknown enum value stays a
-     * string.
+     * A DeliveryNoteDeliveryNoteNotDeletableContext from its JSON object; unknown members are kept, an unknown enum
+     * value stays a string.
      *
      * @param array<string, mixed> $data
      */
     public static function fromArray(array $data, ?ResponseInfo $lastResponse = null): self
     {
         return new self(
-            productIds: Json::asList($data['productIds'] ?? null, static fn (mixed $x): string => Json::asString($x)),
+            status: Json::asString($data['status'] ?? null),
             raw: $data,
             lastResponse: $lastResponse,
         );

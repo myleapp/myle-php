@@ -12,22 +12,27 @@ use Myle\MyleObject;
 use Myle\ResponseInfo;
 
 /**
- * A product's place in the product list: previous, the product right before it, and next, the product right after it;
- * each null at an end of the list, both null when the filters leave the product out of it.
+ * One status a delivery note went through. author: the person or the organization key's robot that set it, or null when
+ * Myle did (its creation, the nightly invoicing).
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  * `etag()` and `lastResponse()` tell the version and the response it came in.
  */
-final readonly class ProductNeighbors extends MyleObject
+final readonly class DeliveryNoteStatusChange extends MyleObject
 {
     /**
      * @param array<string, mixed> $raw The JSON object as received.
      */
     public function __construct(
-        /** A product, in short: enough to name it and to fetch it. */
-        public ?ProductSummary $previous,
-        /** A product, in short: enough to name it and to fetch it. */
-        public ?ProductSummary $next,
+        /** The status it took (see the delivery note's). */
+        public string $status,
+        /** When it took it (RFC 3339, UTC). */
+        public string $changedAt,
+        /**
+         * Who did something: a person (USER) or the robot account of an organization API key (ROBOT), which acts in the
+         * key's name.
+         */
+        public ?Author $author,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,
     ) {
@@ -35,15 +40,16 @@ final readonly class ProductNeighbors extends MyleObject
     }
 
     /**
-     * A ProductNeighbors from its JSON object; unknown members are kept, an unknown enum value stays a string.
+     * A DeliveryNoteStatusChange from its JSON object; unknown members are kept, an unknown enum value stays a string.
      *
      * @param array<string, mixed> $data
      */
     public static function fromArray(array $data, ?ResponseInfo $lastResponse = null): self
     {
         return new self(
-            previous: Json::nullOr($data['previous'] ?? null, static fn (mixed $x): ProductSummary => ProductSummary::fromArray(Json::asObject($x))),
-            next: Json::nullOr($data['next'] ?? null, static fn (mixed $x): ProductSummary => ProductSummary::fromArray(Json::asObject($x))),
+            status: Json::asString($data['status'] ?? null),
+            changedAt: Json::asString($data['changedAt'] ?? null),
+            author: Json::nullOr($data['author'] ?? null, static fn (mixed $x): Author => Author::fromArray(Json::asObject($x))),
             raw: $data,
             lastResponse: $lastResponse,
         );

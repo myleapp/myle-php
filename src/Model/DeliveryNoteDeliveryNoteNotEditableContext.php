@@ -16,14 +16,17 @@ use Myle\ResponseInfo;
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  */
-final readonly class ProductBarcodeOutsideCompanyPrefixContext extends MyleObject
+final readonly class DeliveryNoteDeliveryNoteNotEditableContext extends MyleObject
 {
     /**
      * @param array<string, mixed> $raw The JSON object as received.
      */
     public function __construct(
-        /** The organization's GS1 company prefix. */
-        public string $companyPrefix,
+        /**
+         * Why: NOT_DRAFT (no longer WAITING_FOR_INVOICING), FROM_ORDER, STOCK_MOVED, MAILED, SHARE_LINK, PUBLIC_ACCESS,
+         * SIGNED, TRANSMITTED.
+         */
+        public string $reason,
         array $raw = [],
         ?ResponseInfo $lastResponse = null,
     ) {
@@ -31,15 +34,15 @@ final readonly class ProductBarcodeOutsideCompanyPrefixContext extends MyleObjec
     }
 
     /**
-     * A ProductBarcodeOutsideCompanyPrefixContext from its JSON object; unknown members are kept, an unknown enum value
-     * stays a string.
+     * A DeliveryNoteDeliveryNoteNotEditableContext from its JSON object; unknown members are kept, an unknown enum
+     * value stays a string.
      *
      * @param array<string, mixed> $data
      */
     public static function fromArray(array $data, ?ResponseInfo $lastResponse = null): self
     {
         return new self(
-            companyPrefix: Json::asString($data['companyPrefix'] ?? null),
+            reason: Json::asString($data['reason'] ?? null),
             raw: $data,
             lastResponse: $lastResponse,
         );

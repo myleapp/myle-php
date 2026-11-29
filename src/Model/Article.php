@@ -8,20 +8,20 @@ declare(strict_types=1);
 namespace Myle\Model;
 
 use Myle\Core\Json;
-use Myle\Enum\ProductStatus;
+use Myle\Enum\ArticleStatus;
 use Myle\MyleObject;
 use Myle\ResponseInfo;
 
 /**
- * A product or a service of the organization's catalog. unitPrice: its unit price excluding VAT, up to 4 decimals, or
- * null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier catalog import), or
- * null; createdBy: who created it, a person or an organization key's robot, or null when that is not known; shelfLife:
- * the dates its goods carry (DLC, DCR, DDM).
+ * An article of the organization's catalog, goods or a service. unitPrice: its unit price excluding VAT, up to 4
+ * decimals, or null when the catalog gives none; costPrice: its purchase price excluding VAT (set by a supplier catalog
+ * import), or null; createdBy: who created it, a person or an organization key's robot, or null when that is not known;
+ * shelfLife: the dates its goods carry (DLC, DCR, DDM).
  *
  * Read-only. `toArray()` gives the JSON as received (unknown members included), `get('member')` any member.
  * `etag()` and `lastResponse()` tell the version and the response it came in.
  */
-final readonly class Product extends MyleObject
+final readonly class Article extends MyleObject
 {
     /**
      * @param list<Barcode> $barcodes
@@ -30,37 +30,37 @@ final readonly class Product extends MyleObject
      * @param array<string, mixed> $raw The JSON object as received.
      */
     public function __construct(
-        /** The product's id (product_<uuid>). */
+        /** The article's id (article_<uuid>). */
         public string $id,
-        /** Always "product". */
+        /** Always "article". */
         public string $object,
         /** The organization it belongs to (organization_<uuid>). */
         public string $organizationId,
-        /** The product's reference in the catalog, unique among the organization's products (A0012). */
+        /** The article's reference in the catalog, unique among the organization's articles (A0012). */
         public string $number,
-        /** The product's name. */
+        /** The article's name. */
         public string $name,
-        /** ACTIVE. An open enum: tolerate a value you do not know. A deleted product is never returned (404). */
-        public ProductStatus|string $status,
+        /** ACTIVE. An open enum: tolerate a value you do not know. A deleted article is never returned (404). */
+        public ArticleStatus|string $status,
         /** Its unit price excluding VAT, up to 4 decimals, or null when the catalog gives none. */
         public ?Money $unitPrice,
         /** Its purchase price excluding VAT (set by a supplier catalog import), or null. */
         public ?Money $costPrice,
         /** The VAT rate, a decimal string in percent: "20", "5.5". */
         public string $vatRate,
-        /** The accounting account sales of this product are booked to (706000…), or null for the default. */
+        /** The accounting account sales of this article are booked to (706000…), or null for the default. */
         public ?string $accountingNumber,
-        /** The product's barcodes, its main one first. */
+        /** The article's barcodes, its main one first. */
         public array $barcodes,
-        /** The product's tags, sorted. */
+        /** The article's tags, sorted. */
         public array $tags,
-        /** When the product was created (RFC 3339, UTC). */
+        /** When the article was created (RFC 3339, UTC). */
         public string $createdAt,
-        /** When the product last changed (RFC 3339, UTC), its barcodes included. */
+        /** When the article last changed (RFC 3339, UTC), its barcodes included. */
         public string $updatedAt,
         /** Who created it, a person or an organization key's robot, or null when that is not known. */
         public ?Author $createdBy,
-        /** Where the product comes from, as its labels say (« France », « Bretagne »), in their order. */
+        /** Where the article comes from, as its labels say (« France », « Bretagne »), in their order. */
         public array $origins,
         /** The dates its goods carry (DLC, DCR, DDM). */
         public ShelfLife $shelfLife,
@@ -74,7 +74,7 @@ final readonly class Product extends MyleObject
          */
         public ?string $marginCoefficient,
         /**
-         * The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null for a product
+         * The supplier catalog it was imported from, a key of Myle's import profiles (pointp…); null for an article
          * created otherwise. Read-only.
          */
         public ?string $importSupplier,
@@ -85,7 +85,7 @@ final readonly class Product extends MyleObject
     }
 
     /**
-     * A Product from its JSON object; unknown members are kept, an unknown enum value stays a string.
+     * A Article from its JSON object; unknown members are kept, an unknown enum value stays a string.
      *
      * @param array<string, mixed> $data
      */
@@ -97,7 +97,7 @@ final readonly class Product extends MyleObject
             organizationId: Json::asString($data['organizationId'] ?? null),
             number: Json::asString($data['number'] ?? null),
             name: Json::asString($data['name'] ?? null),
-            status: Json::asEnum($data['status'] ?? null, ProductStatus::class),
+            status: Json::asEnum($data['status'] ?? null, ArticleStatus::class),
             unitPrice: Json::nullOr($data['unitPrice'] ?? null, static fn (mixed $x): Money => Money::fromArray(Json::asObject($x))),
             costPrice: Json::nullOr($data['costPrice'] ?? null, static fn (mixed $x): Money => Money::fromArray(Json::asObject($x))),
             vatRate: Json::asString($data['vatRate'] ?? null),

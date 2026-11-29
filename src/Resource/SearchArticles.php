@@ -11,79 +11,79 @@ use Myle\Core\Call;
 use Myle\Core\Encode;
 use Myle\Core\Json;
 use Myle\Core\Transport;
-use Myle\Enum\ProductSort;
-use Myle\Enum\ProductStatus;
-use Myle\Enum\ProductTagMode;
+use Myle\Enum\ArticleSort;
+use Myle\Enum\ArticleStatus;
+use Myle\Enum\ArticleTagMode;
 use Myle\Exception\ApiException;
 use Myle\Exception\ConnectionException;
 use Myle\Exception\CoreValidationFailedException;
-use Myle\Model\Product;
+use Myle\Model\Article;
 use Myle\Paginator;
 use Myle\RequestOptions;
 
 /**
- * The organization's catalog: the products and services it sells, with their prices and barcodes. `/products`.
+ * The organization's catalog: the articles it sells, goods and services, with their prices and barcodes. `/articles`.
  *
- * Reached as `$client->products`.
+ * Reached as `$client->articles`.
  */
-final class SearchProducts
+final class SearchArticles
 {
     /**
-     * @internal Reached from the client: `$client->products`.
+     * @internal Reached from the client: `$client->articles`.
      */
     public function __construct(private readonly Transport $transport)
     {
     }
 
     /**
-     * Search the products across organizations.
+     * Search the articles across organizations.
      *
-     * Returns the products of every organization the caller may read them in — a member with ARTICLES_LIST (a user key:
+     * Returns the articles of every organization the caller may read them in (a member with ARTICLES_LIST (a user key:
      * among the organizations it reaches, its rights narrowed; an organization key: its own), whose plan carries the «
-     * Products » module —, each inside the caller's tag scope there. The same filters, sort and pages as an
-     * organization's list, plus organizationId; each product says its organizationId.
+     * Articles » module), each inside the caller's tag scope there. The same filters, sort and pages as an
+     * organization's list, plus organizationId; each article says its organizationId.
      *
-     * `GET /products`
+     * `GET /articles`
      *
-     * Returns the items, page after page (A page of products); `->firstPage()` for one page.
+     * Returns the items, page after page (A page of articles); `->firstPage()` for one page.
      *
      * ```php
-     * foreach ($client->products->search(status: 'ACTIVE') as $product) {
-     *     echo $product->id, "\n";
+     * foreach ($client->articles->search(status: 'ACTIVE') as $article) {
+     *     echo $article->id, "\n";
      * }
      * ```
      *
      * @param string|list<string>|null $organizationId Only the organizations among these (organization_<uuid>, repeat
      *     it for several); one the caller cannot read adds nothing
      * @param string|null $q Text searched in the name and the number, accents and case ignored
-     * @param ProductStatus|string|list<ProductStatus|string>|null $status Products of one of these statuses (repeat it
+     * @param ArticleStatus|string|list<ArticleStatus|string>|null $status Articles of one of these statuses (repeat it
      *     for several): ACTIVE
-     * @param string|list<string>|null $tag Products carrying one of these tags (repeat it for several); with
+     * @param string|list<string>|null $tag Articles carrying one of these tags (repeat it for several); with
      *     tagMode=ALL, every one of them
-     * @param ProductTagMode|string|null $tagMode How the tag filter matches: ANY (the default), a product carrying one
-     *     of the tags; ALL, a product carrying every one of them
-     * @param string|list<string>|null $excludeTag Leaves out the products carrying every one of these tags (repeat it
-     *     for several): one tag leaves out the products carrying it; with several, a product carrying only some of them
-     *     stays
-     * @param string|null $barcode Products carrying this barcode, exactly
-     * @param \DateTimeInterface|string|null $updatedAfter Products changed strictly after this instant (RFC 3339): the
+     * @param ArticleTagMode|string|null $tagMode How the tag filter matches: ANY (the default), an article carrying one
+     *     of the tags; ALL, an article carrying every one of them
+     * @param string|list<string>|null $excludeTag Leaves out the articles carrying every one of these tags (repeat it
+     *     for several): one tag leaves out the articles carrying it; with several, an article carrying only some of
+     *     them stays
+     * @param string|null $barcode Articles carrying this barcode, exactly
+     * @param \DateTimeInterface|string|null $updatedAfter Articles changed strictly after this instant (RFC 3339): the
      *     delta of a synchronization
-     * @param string|null $name Products whose name contains these words, in this order, accents and case ignored
-     * @param string|null $number Products whose number contains this text, case ignored
-     * @param string|null $accountingNumber Products whose accounting account contains this text, case ignored
-     * @param string|null $createdBy Products created by this person (user_<uuid>) or this organization key's robot
+     * @param string|null $name Articles whose name contains these words, in this order, accents and case ignored
+     * @param string|null $number Articles whose number contains this text, case ignored
+     * @param string|null $accountingNumber Articles whose accounting account contains this text, case ignored
+     * @param string|null $createdBy Articles created by this person (user_<uuid>) or this organization key's robot
      *     (robot_<uuid>)
-     * @param string|null $createdByName Products whose author's name (first name and last name) contains this text,
+     * @param string|null $createdByName Articles whose author's name (first name and last name) contains this text,
      *     case ignored
-     * @param bool|null $hasBarcode true: products carrying at least one barcode; false: products carrying none
-     * @param ProductSort|string|null $sort name (the default), number, accountingNumber, createdAt or updatedAt; with a
-     *     leading - for descending (-name). Ties are broken by the product's id
+     * @param bool|null $hasBarcode true: articles carrying at least one barcode; false: articles carrying none
+     * @param ArticleSort|string|null $sort name (the default), number, accountingNumber, createdAt or updatedAt; with a
+     *     leading - for descending (-name). Ties are broken by the article's id
      * @param int|null $limit The page size, 50 by default, 200 at most
      * @param string|null $cursor The nextCursor of the previous page
-     * @param bool|null $includeTotal true: the answer gives totalCount, the number of products of the whole list with
+     * @param bool|null $includeTotal true: the answer gives totalCount, the number of articles of the whole list with
      *     these filters (one more count on the server); absent or false: it does not
      * @param RequestOptions|null $options Timeout, retries, headers, language of this call.
-     * @return Paginator<Product>
+     * @return Paginator<Article>
      * @throws CoreValidationFailedException 422 `core.validation-failed`: Fields of the request are invalid.
      * @throws ApiException Any other error answer (each code has its class).
      * @throws ConnectionException No answer (network, timeout), after the retries.
@@ -91,9 +91,9 @@ final class SearchProducts
     public function search(
         string|array|null $organizationId = null,
         ?string $q = null,
-        ProductStatus|string|array|null $status = null,
+        ArticleStatus|string|array|null $status = null,
         string|array|null $tag = null,
-        ProductTagMode|string|null $tagMode = null,
+        ArticleTagMode|string|null $tagMode = null,
         string|array|null $excludeTag = null,
         ?string $barcode = null,
         \DateTimeInterface|string|null $updatedAfter = null,
@@ -103,7 +103,7 @@ final class SearchProducts
         ?string $createdBy = null,
         ?string $createdByName = null,
         ?bool $hasBarcode = null,
-        ProductSort|string|null $sort = null,
+        ArticleSort|string|null $sort = null,
         ?int $limit = null,
         ?string $cursor = null,
         ?bool $includeTotal = null,
@@ -132,15 +132,15 @@ final class SearchProducts
 
         return new Paginator(
             fn (?string $cursor): array => $this->transport->request(new Call(
-                operationId: 'searchProducts',
+                operationId: 'searchArticles',
                 method: 'GET',
-                pathTemplate: '/products',
-                path: Encode::path('/products', []),
+                pathTemplate: '/articles',
+                path: Encode::path('/articles', []),
                 query: $cursor === null ? $query : array_replace($query, ['cursor' => $cursor]),
                 retrySafe: true,
                 options: $options,
             )),
-            static fn (mixed $item): Product => Product::fromArray(Json::asObject($item)),
+            static fn (mixed $item): Article => Article::fromArray(Json::asObject($item)),
             true,
         );
     }

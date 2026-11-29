@@ -8,12 +8,12 @@ declare(strict_types=1);
 namespace Myle\Enum;
 
 /**
- * The values of `Product.sort`.
+ * The values of `Article.sort`.
  *
- * In an answer the enum is open: a property typed `ProductSort|string` holds the case when this SDK knows the value,
+ * In an answer the enum is open: a property typed `ArticleSort|string` holds the case when this SDK knows the value,
  * the string otherwise (a value added to the API after this SDK). A request takes the case or its string.
  */
-enum ProductSort: string
+enum ArticleSort: string
 {
     case Name = 'name';
     case NameDesc = '-name';
